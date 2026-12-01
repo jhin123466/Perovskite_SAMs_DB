@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# samsx 运行产物
+_run*/
+samsx_run/
+*.sqlite
+*.sqlite-journal
+
+# 大件 / 语料（版权原因不分发，见 README §6）
+paper_data/
+*.pdf
+!viz/kg_network.pdf
+*.docx
+~$*
+*.tmp
+
+# 系统
+.DS_Store
+Thumbs.db

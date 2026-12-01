@@ -1,0 +1,27 @@
+{
+  "definition": "SAMS_master 中 smiles 非空、按 InChIKey 归并",
+  "source_rows": 3909,
+  "source_molecule_names": 606,
+  "records": 2696,
+  "molecules": 269,
+  "devices": 2551,
+  "papers": 359,
+  "inchikey_filled_rows": 71,
+  "smiles_coverage": 1.0,
+  "pce_valid_rate": 0.9603,
+  "quote_verified_rate": 1.0,
+  "anchor_counts": {
+    "phosphonic_acid": 2195,
+    "unknown": 323,
+    "carboxylic_acid": 169,
+    "thiol": 3,
+    "silane": 3,
+    "sulfonic_acid": 3
+  },
+  "light_condition_counts": {
+    "unknown": 2558,
+    "tandem": 106,
+    "indoor_led": 22,
+    "AM1.5": 10
+  }
+}

@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this database, please cite the repository and the archived version."
+title: "Perovskite SAM Database: structure-resolved SAM molecules linked to device performance"
+abstract: >-
+  A database of self-assembled monolayer (SAM) molecules used in perovskite solar cells,
+  extracted from 441 publications with a large-language-model pipeline in which all
+  deterministic decisions are made by code. The release subset contains 269 molecules
+  with resolved structures (InChIKey), 2,696 molecule-device records, 2,551 devices and
+  359 papers; every record carries the source sentence it was extracted from.
+type: dataset
+authors:
+  - family-names: "Li"
+    given-names: "Yiming"
+    alias: "jihn1022"
+    email: "liyimingwudi@163.com"
+    affiliation: "Sun Yat-sen University"
+version: "1.0.0"
+date-released: "2026-12-01"
+license: CC-BY-4.0
+keywords:
+  - perovskite solar cells
+  - self-assembled monolayer
+  - hole transport layer
+  - literature mining
+  - materials database
+  - LLM extraction

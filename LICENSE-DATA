@@ -1,0 +1,36 @@
+# 数据许可协议 / Data License
+
+本仓库 `data/` 目录下的数据文件（含 `data/kg/`、`data/reports/`）采用
+**Creative Commons Attribution 4.0 International (CC BY 4.0)** 许可。
+
+The data files under `data/` are licensed under the
+**Creative Commons Attribution 4.0 International (CC BY 4.0)** license.
+
+- 协议全文 / Full text: <https://creativecommons.org/licenses/by/4.0/legalcode>
+
+---
+
+## 引用方式
+
+使用本数据时请引用本仓库（或对应的 Zenodo 归档版本，见 `CITATION.cff`）：
+
+> Li, Y. (2026). *Perovskite SAM Database: 269 structure-resolved SAM molecules
+> linked to 2,696 device records from 441 papers.* GitHub / Zenodo.
+
+## 关于 `evidence_quote` 列
+
+`evidence_quote` 保存抽取时依据的**原始论文语句**（中位 117 字符，最长 484 字符）。
+这些语句的著作权归各出版方，本仓库仅以**研究引用与可核查性**为目的摘录，
+CC BY 4.0 许可**不覆盖**这些原文语句，也不表示对原文的再授权。
+
+若你计划再分发本数据集，请：
+
+1. 保留 DOI 与 `paper_id` 列，以便他人回溯原文；
+2. 引用时说明数据为「事实性汇编 + 简短引文」；
+3. 需要批量使用原文时，自行向出版方获取授权。
+
+## 关于事实性数据
+
+本数据集的主体（分子名、SMILES、器件参数、DOI、条件标签）为**事实性信息**，
+不构成对原论文表达的替代。数据由自动化流水线抽取并经过代码校验，
+但不保证零错误——使用前请针对关键结论回查 `evidence_quote` 与 DOI。
