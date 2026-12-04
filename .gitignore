@@ -9,8 +9,13 @@ venv/
 # samsx 运行产物
 _run*/
 samsx_run/
+workdir/
+lib/            # pyvis 写 HTML 时顺带落的本地 vis.js 资源
 *.sqlite
 *.sqlite-journal
+
+# 本机路径配置（模板见 env.example）
+.samsx.env
 
 # 大件 / 语料（版权原因不分发，见 README §6）
 paper_data/

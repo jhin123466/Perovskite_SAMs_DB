@@ -35,8 +35,6 @@ canonical 库里的 SMILES 可能有错（历史遗留）。匹配上的每一�
 
 from __future__ import annotations
 
-import os
-
 import sys
 from pathlib import Path
 
@@ -47,9 +45,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from samsx.reconcile import normalize_name  # noqa: E402
 
-CANONICAL = Path(r"C:\00_lym\project\Perovskite_SAMs_Research"
-                 r"\01_mol_extraction\batch_extraction_20250610\sams_canonical.xlsx")
-SAMS_DB = Path(os.environ.get("SAMSX_DB", r"C:\00_lym\project\AI_lab_project\data\sams_db"))
+from samsx import config  # noqa: E402
+
+CANONICAL = config.CANONICAL_XLSX
+SAMS_DB = config.DB_ROOT
 
 
 def _rdkit_check(smiles: str, expected_mw: float | None) -> tuple[bool, str, float | None]:

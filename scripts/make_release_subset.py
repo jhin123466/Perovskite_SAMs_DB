@@ -97,15 +97,20 @@ def describe(smiles: str) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--master", required=True, help="SAMS_master.xlsx（全量主表）")
-    ap.add_argument("--sheet", default="master")
+    ap.add_argument("--master", required=True,
+                    help="全量主表：.xlsx（SAMs_master.xlsx）或 .csv（sams_full_master.csv）")
+    ap.add_argument("--sheet", default="master", help="xlsx 的 sheet 名（CSV 时忽略）")
     ap.add_argument("--out", default="data")
     args = ap.parse_args()
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    master = pd.read_excel(args.master, sheet_name=args.sheet)
+    src = Path(args.master)
+    if src.suffix.lower() == ".csv":
+        master = pd.read_csv(src, encoding="utf-8-sig")
+    else:
+        master = pd.read_excel(src, sheet_name=args.sheet)
     print(f"全量主表: {len(master)} 行 / {master['molecule_name'].nunique()} 分子名 "
           f"/ {master['device_id'].nunique()} 器件")
 

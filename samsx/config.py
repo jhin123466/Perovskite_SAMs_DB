@@ -1,6 +1,23 @@
 """全局配置：路径、模型、阈值。
 
-所有路径以项目根为基准，可用环境变量覆盖，便于在 tmp/ 做试验跑。
+**所有路径只在这里出现一次**，其他模块一律 `from . import config` 取值，
+不要再在各自模块里写 `Path(os.environ.get("SAMSX_DB", r"C:\\00_lym\\..."))`。
+
+默认值全部相对**仓库根**，换机器只改环境变量、不改源码：
+    SAMSX_ROOT              项目根（中间产物、canonical 库、论文清单的基准）
+    SAMSX_AI_LAB_DATA       新语料根（paper_data）
+    SAMSX_CORPUS            语料根（默认 = SAMSX_AI_LAB_DATA）
+    SAMSX_LEGACY_MARKDOWN   旧语料根（SI 回挂来源）
+    SAMSX_SI_SUPPLEMENT     手动补转的 SI 目录
+    SAMSX_DB                抽取结果 / 知识图谱 / 分析产物根
+    SAMSX_OUT               一次 run 的产物根（默认自动探测可写目录）
+    SAMSX_RUN_LAYERS        annotate_devices 读的 _run_full/layers
+    SAMSX_CANONICAL_XLSX    旧 canonical 分子库
+    SAMSX_RESEARCH_LIST     论文清单 CSV
+    SAMSX_JAVA / SAMSX_OPSIN_JAR   外部工具（OPSIN 需 JDK）
+
+不想每次 export：把变量写进仓库根的 `.samsx.env`（每行 `KEY=value`，
+已 gitignore），import samsx.config 时自动加载；模板见 `env.example`。
 """
 
 from __future__ import annotations
@@ -9,10 +26,32 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# ── 项目根 ────────────────────────────────────────────────
-PROJECT_ROOT = Path(
-    os.environ.get("SAMSX_ROOT", r"C:\00_lym\project\Perovskite_SAMs_Research")
-)
+# ── 仓库根 ────────────────────────────────────────────────
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_env_file(path: Path) -> None:
+    """把 `KEY=value` 形式的环境变量文件灌进 os.environ（不覆盖已有值）。"""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
+
+
+_load_env_file(REPO_ROOT / ".samsx.env")
+
+
+def _env_path(name: str, default: Path) -> Path:
+    v = os.environ.get(name, "").strip()
+    return Path(v) if v else default
+
+
+# ── 项目根：所有中间产物、语料、参考库的基准 ──────────────
+PROJECT_ROOT = _env_path("SAMSX_ROOT", REPO_ROOT / "workdir")
 
 # ── 输入语料 ──────────────────────────────────────────────
 # 两套 MinerU 产物并存，布局完全不同（详见 corpus.py 顶部对照表）：
@@ -24,22 +63,21 @@ PROJECT_ROOT = Path(
 #      <publisher>/<DOI>/{main.md, si*.md}
 #      SI 齐全（300/441 篇，14.5MB），而 SI 装着 26.8% 的 PCE 数据
 # ⇒ 默认组合：正文取新语料，SI 从旧语料按 paper_id 精确回挂。
-AI_LAB_DATA = Path(os.environ.get(
-    "SAMSX_AI_LAB_DATA", r"C:\00_lym\project\AI_lab_project\data\paper_data"))
+AI_LAB_DATA = _env_path("SAMSX_AI_LAB_DATA", PROJECT_ROOT / "paper_data")
 
-CORPUS_ROOT = Path(os.environ.get("SAMSX_CORPUS", AI_LAB_DATA))
+CORPUS_ROOT = _env_path("SAMSX_CORPUS", AI_LAB_DATA)
 
 # ── 产物数据库根（sams_db：抽取结果 / 知识图谱 / 分析产物）──
-# 独立脚本（build_kg_ready / make_gephi_pack / viz_kg …）都读这个环境变量，
-# 换机器时只需 export SAMSX_DB=/new/path，不必改源码。
-DB_ROOT = Path(os.environ.get("SAMSX_DB", str(AI_LAB_DATA.parent / "sams_db")))
+# 后处理各阶段（build_master_table / build_kg_ready / analyze_kg / viz_kg …）
+# 统一读这里；换机器只需 export SAMSX_DB=/new/path，不必改源码。
+DB_ROOT = _env_path("SAMSX_DB", PROJECT_ROOT / "sams_db")
 # 显式指定后端：paper_data | legacy | auto（默认按目录结构自动探测）
 CORPUS_BACKEND = os.environ.get("SAMSX_CORPUS_BACKEND", "auto")
 # 旧语料根：既是 legacy 后端的输入，也是新语料 SI 的回挂来源
-LEGACY_MARKDOWN_ROOT = Path(os.environ.get(
-    "SAMSX_LEGACY_MARKDOWN", PROJECT_ROOT / "00_data_extraction" / "data" / "markdown"))
+LEGACY_MARKDOWN_ROOT = _env_path(
+    "SAMSX_LEGACY_MARKDOWN", PROJECT_ROOT / "legacy_markdown")
 # 兼容旧名：samsx 早期版本到处用 MARKDOWN_ROOT
-MARKDOWN_ROOT = Path(os.environ.get("SAMSX_MARKDOWN", CORPUS_ROOT))
+MARKDOWN_ROOT = _env_path("SAMSX_MARKDOWN", CORPUS_ROOT)
 
 # 组图根（新语料独有）
 FIGURES_ROOT = CORPUS_ROOT / "figures"
@@ -47,8 +85,15 @@ FIGURES_ROOT = CORPUS_ROOT / "figures"
 # SI 补充目录：新语料漏转 SI，除从旧语料回挂外，还手动补转了一批
 # （如 Wiley 的 SI 是 docx 格式，MinerU 转不了，用 python-docx 提取）。
 # 结构：<paper_id>/si1.md，与旧语料一致，corpus.legacy_si_for 会自动合并两级来源。
-SI_SUPPLEMENT_ROOT = Path(os.environ.get(
-    "SAMSX_SI_SUPPLEMENT", PROJECT_ROOT / "_scratch" / "si_supplement"))
+SI_SUPPLEMENT_ROOT = _env_path(
+    "SAMSX_SI_SUPPLEMENT", PROJECT_ROOT / "_scratch" / "si_supplement")
+
+# ── 外部工具（OPSIN 是 Java 程序，需 JDK）─────────────────
+JAVA_BIN = _env_path("SAMSX_JAVA", Path.home() / ".jdk" / "jdk-21" / "bin" / "java.exe")
+OPSIN_JAR = _env_path("SAMSX_OPSIN_JAR", REPO_ROOT / "tools" / "opsin" / "opsin.jar")
+# annotate_devices / fix_light_by_paper 读的那次全量 run 的 layers 目录
+RUN_LAYERS_FULL = _env_path(
+    "SAMSX_RUN_LAYERS", PROJECT_ROOT / "tmp" / "samsx_run" / "_run_full" / "layers")
 
 # ── 产物根。默认写 tmp/，验证通过后再晋升正式目录 ──────────
 # 注意：本机部分目录（tmp/data/docs/deliverables）常被 ACL/沙箱置为只读，
@@ -56,7 +101,7 @@ SI_SUPPLEMENT_ROOT = Path(os.environ.get(
 _CANDIDATE_ROOTS = [
     PROJECT_ROOT / "tmp" / "samsx_run",
     PROJECT_ROOT / "_scratch" / "samsx_run",
-    PROJECT_ROOT / "scripts" / "_scratch" / "samsx_run",
+    REPO_ROOT / "workdir" / "samsx_run",
 ]
 
 
@@ -74,20 +119,19 @@ def _first_writable(cands: list[Path]) -> Path:
     return cands[-1]
 
 
-OUTPUT_ROOT = Path(os.environ.get("SAMSX_OUT", "")) if os.environ.get("SAMSX_OUT") \
-    else _first_writable(_CANDIDATE_ROOTS)
+OUTPUT_ROOT = _env_path("SAMSX_OUT", _first_writable(_CANDIDATE_ROOTS))
 
 # ── 现有权威数据集（用于对齐字段 / 增量对比）──────────────
-CANONICAL_XLSX = PROJECT_ROOT / "01_mol_extraction" / "batch_extraction_20250610" / "sams_canonical.xlsx"
+CANONICAL_XLSX = _env_path(
+    "SAMSX_CANONICAL_XLSX",
+    PROJECT_ROOT / "01_mol_extraction" / "batch_extraction_20250610" / "sams_canonical.xlsx")
 
 # ── 论文清单（可选）：只抽清单内的论文 ─────────────────────
 # 来自微信语料去重：443 篇纯 research（综述已单列）。
 # 不设则抽 markdown 目录下全部（会混入综述，浪费 token 且拉低统计）。
-RESEARCH_LIST_CSV = Path(
-    os.environ.get(
-        "SAMSX_RESEARCH_LIST",
-        PROJECT_ROOT / "tmp" / "2026-11-24_wechat_dedup" / "00_research_only.csv",
-    )
+RESEARCH_LIST_CSV = _env_path(
+    "SAMSX_RESEARCH_LIST",
+    PROJECT_ROOT / "tmp" / "2026-11-24_wechat_dedup" / "00_research_only.csv",
 )
 # ── LLM ──────────────────────────────────────────────────
 # 走 OpenCode Go 的 OpenAI 兼容端点。

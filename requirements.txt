@@ -4,16 +4,17 @@ numpy>=1.24
 openpyxl>=3.1
 rdkit>=2023.9
 
-# 图谱与可视化（data/kg、viz/）
-networkx>=3.1
+# 图谱与可视化（data/kg、viz/、Gephi 导出）
+networkx>=3.4          # forceatlas2_layout 是 3.4 引入的
 matplotlib>=3.7
 pyvis>=0.3.2
 
 # 抽取流水线（重新从文献抽取时才需要）
 openai>=1.30
 duckdb>=0.10
-PyMuPDF>=1.24
 pillow>=10.0
 
-# 可选：从论文组图 OCR 结构式（https://github.com/ ... /MolParser）
-# molparser  — 未发布到 PyPI，需自行安装
+# 外部工具（不在 pip 里）
+#   OPSIN   IUPAC 名 → 结构，Java 程序：http://opsin.ch.cam.ac.uk/
+#           需 JDK 21+ 与 opsin.jar，路径写进 .samsx.env 的 SAMSX_JAVA / SAMSX_OPSIN_JAR
+#   MinerU  PDF → markdown，仅在重新转换语料时需要

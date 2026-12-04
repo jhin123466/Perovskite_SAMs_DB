@@ -47,8 +47,6 @@ OPSIN jar 在 `C:\\00_lym\\tools\\opsin\\opsin.jar`。
 
 from __future__ import annotations
 
-import os
-
 import json
 import re
 import subprocess
@@ -60,9 +58,11 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from samsx.reconcile import normalize_name  # noqa: E402
 
-DB = Path(os.environ.get("SAMSX_DB", r"C:\00_lym\project\AI_lab_project\data\sams_db"))
-JAVA = r"C:\Users\1\.jdk\jdk-21.0.13.1+2\bin\java.exe"
-OPSIN_JAR = r"C:\00_lym\tools\opsin\opsin.jar"
+from samsx import config  # noqa: E402
+
+DB = config.DB_ROOT
+JAVA = str(config.JAVA_BIN)
+OPSIN_JAR = str(config.OPSIN_JAR)
 CACHE = DB / "_opsin_cache.json"
 
 
@@ -70,7 +70,7 @@ def _java_exe() -> str:
     if Path(JAVA).exists():
         return JAVA
     # 退路：从 .jdk 目录里找
-    base = Path(r"C:\Users\1\.jdk")
+    base = config.JAVA_BIN.parent.parent
     if base.exists():
         for d in sorted(base.iterdir(), reverse=True):
             p = d / "bin" / "java.exe"

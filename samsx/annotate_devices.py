@@ -41,6 +41,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from . import config
+
 import pandas as pd
 
 # ── 光照条件识别词 ──────────────────────────────────────
@@ -217,7 +219,7 @@ def annotate(xlsx_path: Path, out_path: Path | None = None,
 
 
 def main() -> int:
-    base = Path(r"C:\00_lym\project\Perovskite_SAMs_Research\tmp\samsx_run\_run_full\layers")
+    base = config.RUN_LAYERS_FULL
     src = base / "sams_molecules.xlsx"
     raw = base.parent / "jsonl" / "L3_devices_raw.jsonl"
     if not src.exists():

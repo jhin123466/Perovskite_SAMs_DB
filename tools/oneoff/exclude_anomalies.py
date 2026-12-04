@@ -47,14 +47,18 @@
 
 from __future__ import annotations
 
-import os
-
 import shutil
+import sys
 from pathlib import Path
 
 import pandas as pd
 
-DB = Path(os.environ.get("SAMSX_DB", r"C:\00_lym\project\AI_lab_project\data\sams_db"))
+# 仓库根加进 sys.path，这样直接 `python tools/oneoff/exclude_anomalies.py` 也能 import samsx
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from samsx import config  # noqa: E402
+
+DB = config.DB_ROOT
 DELIV = DB / "01_deliverable"
 
 # ── 异常 1：室内光器件（按论文 + 光照条件精确剔除）──

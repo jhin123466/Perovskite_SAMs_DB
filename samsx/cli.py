@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import logging
 import sys
@@ -29,6 +30,22 @@ from pathlib import Path
 from . import (build, components as components_mod, config, contlist,
                corpus, devices as devices_mod, extract, molfigure, parallel,
                reconcile, segment, validate)
+
+# 后处理阶段（cli 子命令名 → 模块 → 说明），顺序即依赖顺序。
+# `python -m samsx.cli post` 按这个顺序全跑一遍；单个阶段也可单独跑。
+POST_STAGES = [
+    ("annotate", "samsx.annotate_devices", "标注光照条件 + 标记列错位/异常值"),
+    ("fix-light", "samsx.fix_light_by_paper", "按论文整体修正漏标的光照条件"),
+    ("fill-smiles", "samsx.fill_smiles", "① 旧 canonical 库名字精确匹配补 SMILES"),
+    ("opsin", "samsx.opsin_iupac", "② OPSIN 解析 IUPAC 全名（需 JDK + opsin.jar）"),
+    ("merge", "samsx.merge_by_inchikey", "按 InChIKey 归并同一结构的多种写法"),
+    ("master", "samsx.build_master_table", "★ 生成全量主表 SAMs_master.xlsx"),
+    ("kg", "samsx.build_kg_ready", "知识图谱节点/边 + graph.graphml"),
+    ("analyze", "samsx.analyze_kg", "连通性 / 中心性 / Louvain 社区"),
+    ("viz", "samsx.viz_kg", "可视化：静态 PNG+PDF / ECharts / pyvis"),
+    ("gephi", "samsx.gephi", "Gephi 导出：GEXF + 三个 CSV 导入包"),
+]
+STAGE_MODULES = {name: module for name, module, _ in POST_STAGES}
 
 
 def _setup_logging(run_paths, verbose: bool) -> None:
@@ -584,11 +601,68 @@ def build_parser() -> argparse.ArgumentParser:
             sp.add_argument("--flat", action="store_true",
                             help="导出时不按 single/multi 分目录；"
                                  "配 paper_data 后端时表示「不用组图、看 content_list 面板」")
+
+    # ── 后处理阶段：全部不花钱，产物落 SAMSX_DB ──────────────
+    for name, module, desc in POST_STAGES:
+        sp = sub.add_parser(name, help=desc)
+        sp.add_argument("--verbose", action="store_true", help="DEBUG 日志")
+        if module in ("samsx.viz_kg", "samsx.gephi"):
+            sp.add_argument("--only", default="all",
+                            choices=(["static", "interactive", "pyvis", "all"]
+                                     if module.endswith("viz_kg")
+                                     else ["gexf", "packs", "all"]),
+                            help="只出其中一种产物（默认全出）")
+            sp.add_argument("--kg", type=Path, default=None,
+                            help="节点/边 CSV 目录（默认 $SAMSX_DB/05_kg）")
+            sp.add_argument("--analysis", type=Path, default=None,
+                            help="analyze_kg 产物目录（默认 $SAMSX_DB/06_analysis）")
+            sp.add_argument("--out", type=Path, default=None, help="输出目录")
+
+    sp = sub.add_parser("post", help="按顺序跑完全部后处理阶段（不花钱）")
+    sp.add_argument("--skip", default="",
+                    help="跳过哪些阶段，逗号分隔，如 --skip opsin,viz,gephi")
+    sp.add_argument("--verbose", action="store_true", help="DEBUG 日志")
     return p
+
+
+def _run_stage(args, module: str) -> int:
+    """把 cli 子命令转给对应模块的 main()。"""
+    mod = importlib.import_module(module)
+    if module in ("samsx.viz_kg", "samsx.gephi"):
+        argv = ["--only", args.only]
+        for flag in ("kg", "analysis", "out"):
+            val = getattr(args, flag, None)
+            if val is not None:
+                argv += [f"--{flag}", str(val)]
+        return mod.main(argv)
+    return mod.main()
+
+
+def cmd_post(args) -> int:
+    skip = {s.strip() for s in args.skip.split(",") if s.strip()}
+    unknown = skip - {name for name, _, _ in POST_STAGES}
+    if unknown:
+        print(f"未知阶段: {sorted(unknown)}；可选: "
+              f"{[n for n, _, _ in POST_STAGES]}")
+        return 2
+    for name, module, desc in POST_STAGES:
+        if name in skip:
+            print(f"\n=== 跳过 {name}（{desc}）===")
+            continue
+        print(f"\n=== {name}：{desc} ===")
+        rc = _run_stage(args, module)
+        if rc:
+            print(f"阶段 {name} 返回 {rc}，中止")
+            return rc
+    return 0
 
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
+    if args.cmd == "post":
+        return cmd_post(args)
+    if args.cmd in STAGE_MODULES:
+        return _run_stage(args, STAGE_MODULES[args.cmd])
     handlers = {"scan": cmd_scan, "extract": cmd_extract, "build": cmd_build,
                 "run": cmd_run, "stats": cmd_stats, "figures": cmd_figures}
     return handlers[args.cmd](args)

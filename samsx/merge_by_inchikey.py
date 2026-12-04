@@ -52,8 +52,6 @@ samsx 的设计文档里本来就写了「**只按 InChIKey 归并，名字相�
 
 from __future__ import annotations
 
-import os
-
 import re
 import sys
 from pathlib import Path
@@ -63,8 +61,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from samsx.reconcile import normalize_name  # noqa: E402
 
-DB = Path(os.environ.get("SAMSX_DB", r"C:\00_lym\project\AI_lab_project\data\sams_db"))
+from samsx import config  # noqa: E402
 
+DB = config.DB_ROOT
 
 def _name_similar(a: str, b: str) -> bool:
     """两个名字是否「看起来是同一物质」。用于骨架段归并的安全检查。

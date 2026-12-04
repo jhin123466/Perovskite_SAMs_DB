@@ -37,14 +37,17 @@
 
 from __future__ import annotations
 
-import os
-
 import sys
 from pathlib import Path
 
 import pandas as pd
 
-DB = Path(os.environ.get("SAMSX_DB", r"C:\00_lym\project\AI_lab_project\data\sams_db"))
+# 仓库根加进 sys.path，这样直接 `python tools/oneoff/render_smiles_gallery.py` 也能 import samsx
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from samsx import config  # noqa: E402
+
+DB = config.DB_ROOT
 OUT = DB / "smiles_gallery"
 
 # 每页布局

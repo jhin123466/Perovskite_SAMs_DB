@@ -43,14 +43,15 @@
 
 from __future__ import annotations
 
-import os
-
 import difflib
 from pathlib import Path
 
 import pandas as pd
 
-DB = Path(os.environ.get("SAMSX_DB", r"C:\00_lym\project\AI_lab_project\data\sams_db"))
+from . import config  # noqa: E402
+
+DB = config.DB_ROOT
+
 DELIV = DB / "01_deliverable"
 
 

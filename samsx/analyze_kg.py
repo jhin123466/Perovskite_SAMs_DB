@@ -32,8 +32,6 @@
 
 from __future__ import annotations
 
-import os
-
 import json
 import warnings
 from pathlib import Path
@@ -48,9 +46,11 @@ try:
 except Exception:  # noqa: BLE001
     pass
 
-KG = Path(os.environ.get("SAMSX_DB", r"C:\00_lym\project\AI_lab_project\data\sams_db")) / "05_kg"
-OUT = Path(os.environ.get("SAMSX_DB", r"C:\00_lym\project\AI_lab_project\data\sams_db")) / "06_analysis"
-DB = KG.parent
+from . import config  # noqa: E402
+
+DB = config.DB_ROOT
+KG = DB / "05_kg"
+OUT = DB / "06_analysis"
 
 # 相似度建边阈值：0.5（实测最优）
 #   0.7 → 平均度 1.98，太稀疏，社区检测碎片化（164 个社区）

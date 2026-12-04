@@ -48,15 +48,16 @@ master 的 `backbone` 字段是抽取时按关键词命名的（carbazole / trip
 
 from __future__ import annotations
 
-import os
-
 import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-DB = Path(os.environ.get("SAMSX_DB", r"C:\00_lym\project\AI_lab_project\data\sams_db"))
+from . import config, molsim  # noqa: E402
+
+DB = config.DB_ROOT
+
 OUT = DB / "05_kg"
 
 # 相似度建边阈值：Tanimoto > 0.7 视为「同族」
@@ -330,30 +331,8 @@ def main() -> int:
 
 
 def _similarity_edges(mol_nodes: pd.DataFrame, thr: float) -> pd.DataFrame:
-    """按 Morgan 指纹 Tanimoto 相似度建分子-分子边。"""
-    from rdkit import Chem
-    from rdkit.Chem import AllChem
-    from rdkit import DataStructs
-
-    fps, ids = [], []
-    for _, r in mol_nodes.iterrows():
-        mol = Chem.MolFromSmiles(str(r["smiles"]))
-        if mol is None:
-            continue
-        fps.append(AllChem.GetMorganFingerprintAsBitVect(mol, 2, nBits=2048))
-        ids.append(r["mol_id"])
-    if len(fps) < 2:
-        return pd.DataFrame(columns=["src_mol_id", "dst_mol_id", "tanimoto"])
-
-    rows = []
-    n = len(fps)
-    for i in range(n):
-        sims = DataStructs.BulkTanimotoSimilarity(fps[i], fps[i + 1:])
-        for j, s in enumerate(sims, start=i + 1):
-            if s >= thr:
-                rows.append({"src_mol_id": ids[i], "dst_mol_id": ids[j],
-                             "tanimoto": round(float(s), 3)})
-    return pd.DataFrame(rows)
+    """按 Morgan 指纹 Tanimoto 相似度建分子-分子边（实现在 molsim.py）。"""
+    return molsim.similarity_edges(mol_nodes, thr)
 
 
 def _export_graphml(mol_nodes, dev_nodes, paper_nodes, scaf_nodes, anc_nodes,
